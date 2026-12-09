@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+# 개인 PC 경로가 들어 있는 로컬 실행 설정
+.claude/

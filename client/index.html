@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>닮은꼴 (가제)</title>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <section id="home" class="panel">
+      <h1>닮은꼴 <small>가제</small></h1>
+      <p class="sub">똑같이 생긴 인파 속에 숨은 진짜 플레이어를 찾아내세요.</p>
+      <label class="field">닉네임<input id="nick" maxlength="12" autocomplete="off" placeholder="닉네임" /></label>
+      <button id="create" class="primary">방 만들기</button>
+      <div class="divider"><span>또는</span></div>
+      <div class="row">
+        <input id="code" maxlength="7" placeholder="방 코드 6자리" autocomplete="off" spellcheck="false" />
+        <button id="join">참가</button>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="lobby" class="panel hidden">
+      <p class="label">방 코드</p>
+      <div id="lobby-code" class="code"></div>
+      <button id="copy-link">초대 링크 복사</button>
+      <p class="label">참가자</p>
+      <ul id="player-list"></ul>
+      <button id="start" class="primary">게임 시작</button>
+      <p id="lobby-hint" class="hint"></p>
+      <details>
+        <summary>규칙과 조작법</summary>
+        <ul class="rules">
+          <li>모두 똑같은 모습으로 NPC 40명 사이에 섞여 시작해요.</li>
+          <li><b>이기는 법</b>: 다른 플레이어를 모두 쓰러뜨리거나, 신호탑 4개를 모두 활성화하기.</li>
+          <li>주먹 한 방이면 탈락. NPC를 때리면 1.5초 기절해요.</li>
+          <li>신호탑을 활성화할수록 달리기가 느려지고, 3개부터는 못 달려요.</li>
+          <li>5분이 지나면 NPC가 한 명씩 사라져요.</li>
+        </ul>
+        <p class="keys">마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑 · F3 성능 정보</p>
+      </details>
+      <button id="leave" class="ghost">나가기</button>
+    </section>
+
+    <section id="hud" class="hidden">
+      <div id="hud-top"><span id="hud-time"></span><span id="hud-alive"></span></div>
+      <div id="hud-beacons"></div>
+      <div id="hud-status"></div>
+      <div id="crosshair"></div>
+      <ul id="feed"></ul>
+      <div id="hud-help">마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑</div>
+      <button id="click-to-play">클릭해서 조작 시작</button>
+      <div id="spectate" class="hidden">탈락했어요 · 관전 중 (WASD로 이동)</div>
+    </section>
+
+    <section id="result" class="panel hidden">
+      <h2 id="result-title"></h2>
+      <ul id="result-list"></ul>
+      <p class="hint">잠시 후 대기실로 돌아가요.</p>
+    </section>
+
+    <div id="labels"></div>
+    <pre id="perf" class="hidden"></pre>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

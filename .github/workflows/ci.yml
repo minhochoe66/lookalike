@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: 타입 검사
+        run: npm run typecheck
+      - name: 클라이언트 빌드
+        run: npm run build
+      - name: 서버 스모크 테스트 (봇 2명으로 한 판)
+        run: |
+          npm start -w server &
+          for i in $(seq 1 30); do nc -z localhost 2567 && break; sleep 1; done
+          npm run smoke -w server

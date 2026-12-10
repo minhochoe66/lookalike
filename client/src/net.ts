@@ -24,6 +24,8 @@ export interface StateView {
   code: string;
   minPlayers: number;
   timeLeft: number;
+  /** 서버 시뮬레이션 틱 번호 (보간 시계용) */
+  tick: number;
   alivePlayers: number;
   entities: MapView<EntityView>;
   players: MapView<PlayerView>;
@@ -48,7 +50,11 @@ export async function joinRoom(code: string, name: string): Promise<GameRoom> {
   return room;
 }
 
-/** 새로고침 직전에 있던 방으로 돌아간다 (서버가 30초 동안 자리를 남겨 둔다) */
+/**
+ * 새로고침 직전에 있던 방으로 돌아간다 (서버가 30초 동안 자리를 남겨 둔다).
+ * 게임 중 잠깐 끊기는 경우(모바일 앱 전환, 화면 꺼짐, 망 전환)는 SDK가 같은 방에 자동으로 다시 붙는다
+ * (room.onDrop → room.onReconnect, main.ts 참고).
+ */
 export async function tryReconnect(): Promise<GameRoom | null> {
   let token: string | null = null;
   try {

@@ -146,11 +146,12 @@ export class Crowd {
     }
 
     // 다리 (왼쪽 = +X)
-    for (const side of [1, -1]) {
+    for (let k = 0; k < 2; k++) {
+      const side = k === 0 ? 1 : -1;
       const ang = side === 1 ? -swing : swing;
       this.e.set(ang, 0, 0);
       this.set(this.out, this.root, side * 0.11, hip, 0, this.e, 1, legScale, 1);
-      this.legs.setMatrixAt(i * 2 + (side === 1 ? 0 : 1), this.out);
+      this.legs.setMatrixAt(i * 2 + k, this.out);
     }
 
     // 상체
@@ -162,11 +163,12 @@ export class Crowd {
     this.head.setMatrixAt(i, this.out);
 
     // 팔: 반대쪽 다리와 같이 흔든다
-    for (const side of [1, -1]) {
+    for (let k = 0; k < 2; k++) {
+      const side = k === 0 ? 1 : -1;
       const ang = (side === 1 ? swing : -swing) * armAmp + (side === 1 ? armL : armR);
       this.e.set(ang, 0, side * armOut);
       this.set(this.out, this.upper, side * 0.29, 0.6, 0, this.e, 1, 1, 1);
-      this.arms.setMatrixAt(i * 2 + (side === 1 ? 0 : 1), this.out);
+      this.arms.setMatrixAt(i * 2 + k, this.out);
     }
 
     // 바닥 그림자
@@ -181,7 +183,12 @@ export class Crowd {
     this.visibleCount = n;
     this.torso.count = this.head.count = this.shadows.count = n;
     this.arms.count = this.legs.count = n * 2;
-    for (const m of [this.torso, this.head, this.arms, this.legs, this.shadows]) m.instanceMatrix.needsUpdate = true;
+    // 전체 용량(160명분) 대신 이번 프레임에 채운 만큼만 GPU로 올린다
+    upload(this.torso, n);
+    upload(this.head, n);
+    upload(this.shadows, n);
+    upload(this.arms, n * 2);
+    upload(this.legs, n * 2);
   }
 
   /** out = parent × (이동 · 회전 · 크기) */
@@ -206,6 +213,14 @@ export class Crowd {
     this.local.compose(this.p, this.q, this.s);
     out.multiplyMatrices(parent, this.local);
   }
+}
+
+function upload(mesh: THREE.InstancedMesh, count: number) {
+  if (count === 0) return; // 그릴 게 없으면 올릴 것도 없다
+  const attr = mesh.instanceMatrix;
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, count * 16);
+  attr.needsUpdate = true;
 }
 
 function makeShadowGeo() {

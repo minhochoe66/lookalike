@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 똑같이 생긴 사람들 사이에 한 명만 강조된 모습 -->
+  <rect width="512" height="512" rx="96" fill="#0f1218"/>
+  <g fill="#56688c">
+    <circle cx="136" cy="196" r="40"/><rect x="96" y="246" width="80" height="150" rx="36"/>
+    <circle cx="376" cy="196" r="40"/><rect x="336" y="246" width="80" height="150" rx="36"/>
+  </g>
+  <g fill="#f2b544">
+    <circle cx="256" cy="170" r="48"/><rect x="208" y="230" width="96" height="176" rx="44"/>
+  </g>
+</svg>

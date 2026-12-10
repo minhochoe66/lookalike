@@ -1,0 +1,17 @@
+{
+  "name": "닮은꼴 (가제)",
+  "short_name": "닮은꼴",
+  "description": "똑같이 생긴 인파 속에 숨은 진짜 플레이어를 찾아내는 멀티플레이 게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0f1218",
+  "theme_color": "#0f1218",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

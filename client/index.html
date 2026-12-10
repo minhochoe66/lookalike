@@ -2,34 +2,73 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- 게임 화면이라 확대를 막고, 노치 영역까지 채운 뒤 안전 영역(env(safe-area-inset-*))으로 UI를 안쪽에 둔다 -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f1218" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- 홈 화면에 추가해서 열면 주소창 없이 전체화면으로 실행 (iPhone은 브라우저 전체화면을 지원하지 않아서 이게 유일한 방법) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="닮은꼴" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <title>닮은꼴 (가제)</title>
   </head>
   <body>
     <canvas id="view"></canvas>
+    <div id="labels"></div>
+    <!-- 터치 조작 영역: 왼쪽은 조이스틱, 오른쪽은 시점 드래그 (touch.ts) -->
+    <div id="touch-pad"></div>
 
     <section id="home" class="panel">
-      <h1>닮은꼴 <small>가제</small></h1>
-      <p class="sub">똑같이 생긴 인파 속에 숨은 진짜 플레이어를 찾아내세요.</p>
-      <label class="field">닉네임<input id="nick" maxlength="12" autocomplete="off" placeholder="닉네임" /></label>
-      <button id="create" class="primary">방 만들기</button>
-      <div class="divider"><span>또는</span></div>
-      <div class="row">
-        <input id="code" maxlength="7" placeholder="방 코드 6자리" autocomplete="off" spellcheck="false" />
-        <button id="join">참가</button>
+      <div class="brand">
+        <h1>닮은꼴 <small>가제</small></h1>
+        <p class="sub">똑같이 생긴 인파 속에 숨은 진짜 플레이어를 찾아내세요.</p>
       </div>
-      <p id="home-error" class="error" role="alert"></p>
+      <div class="form">
+        <label class="field"
+          >닉네임<input id="nick" maxlength="12" autocomplete="off" placeholder="닉네임" enterkeyhint="go"
+        /></label>
+        <button id="create" class="primary">방 만들기</button>
+        <div class="divider"><span>또는</span></div>
+        <div class="row">
+          <input
+            id="code"
+            maxlength="7"
+            placeholder="방 코드 6자리"
+            autocomplete="off"
+            autocapitalize="characters"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+          />
+          <button id="join">참가</button>
+        </div>
+        <p id="home-error" class="error" role="alert"></p>
+        <p class="tip only-touch">게임은 가로 전체화면으로 진행돼요.</p>
+      </div>
     </section>
 
     <section id="lobby" class="panel hidden">
-      <p class="label">방 코드</p>
-      <div id="lobby-code" class="code"></div>
+      <div class="code-box">
+        <p class="label">방 코드</p>
+        <div id="lobby-code" class="code"></div>
+      </div>
       <button id="copy-link">초대 링크 복사</button>
-      <p class="label">참가자</p>
-      <ul id="player-list"></ul>
+      <div class="players">
+        <p class="label">참가자 <span id="player-count"></span></p>
+        <ul id="player-list"></ul>
+      </div>
       <button id="start" class="primary">게임 시작</button>
       <p id="lobby-hint" class="hint"></p>
-      <details>
+      <p id="ios-tip" class="tip hidden">
+        iPhone은 공유 버튼 → ‘홈 화면에 추가’로 열면 주소창 없이 전체화면으로 즐길 수 있어요.
+      </p>
+      <details class="rules-box">
         <summary>규칙과 조작법</summary>
         <ul class="rules">
           <li>모두 똑같은 모습으로 NPC 40명 사이에 섞여 시작해요.</li>
@@ -38,7 +77,10 @@
           <li>신호탑을 활성화할수록 달리기가 느려지고, 3개부터는 못 달려요.</li>
           <li>5분이 지나면 NPC가 한 명씩 사라져요.</li>
         </ul>
-        <p class="keys">마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑 · F3 성능 정보</p>
+        <p class="keys only-desktop">마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑 · F3 성능 정보</p>
+        <p class="keys only-touch">
+          왼쪽 화면 끌기 이동 · 오른쪽 화면 끌기 시점 · 주먹 버튼(누른 채 끌면 조준) · 달리기·웅크리기는 눌러서 켜고 끄기
+        </p>
       </details>
       <button id="leave" class="ghost">나가기</button>
     </section>
@@ -49,10 +91,26 @@
       <div id="hud-status"></div>
       <div id="crosshair"></div>
       <ul id="feed"></ul>
-      <div id="hud-help">마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑</div>
-      <button id="click-to-play">클릭해서 조작 시작</button>
-      <div id="spectate" class="hidden">탈락했어요 · 관전 중 (WASD로 이동)</div>
+      <div id="hud-help" class="only-desktop">
+        마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑
+      </div>
+      <button id="click-to-play" class="only-desktop">클릭해서 조작 시작</button>
+      <div id="spectate" class="hidden">
+        <span class="only-desktop">탈락했어요 · 관전 중 (WASD로 이동)</span>
+        <span class="only-touch">탈락했어요 · 관전 중 (왼쪽 화면을 끌어 이동)</span>
+      </div>
     </section>
+
+    <!-- 터치 버튼 (터치 기기에서 게임 중에만 보임) -->
+    <div id="touch-ui">
+      <div id="joy"><div id="joy-knob"></div></div>
+      <div id="touch-actions">
+        <button id="btn-interact" class="tbtn" aria-label="신호탑 활성화"><span>신호탑</span></button>
+        <button id="btn-run" class="tbtn" aria-label="달리기 켜고 끄기"><span>달리기</span></button>
+        <button id="btn-crouch" class="tbtn" aria-label="웅크리기 켜고 끄기"><span>웅크리기</span></button>
+        <button id="btn-punch" class="tbtn big" aria-label="주먹"><span>주먹</span></button>
+      </div>
+    </div>
 
     <section id="result" class="panel hidden">
       <h2 id="result-title"></h2>
@@ -60,7 +118,16 @@
       <p class="hint">잠시 후 대기실로 돌아가요.</p>
     </section>
 
-    <div id="labels"></div>
+    <button id="btn-fullscreen" class="hidden" aria-label="가로 전체화면">⛶ 전체화면</button>
+    <div id="net-banner" class="hidden" role="status">연결이 불안정해요 · 다시 연결하는 중…</div>
+
+    <div id="rotate" class="hidden" role="dialog" aria-label="가로로 돌려 주세요">
+      <div class="phone" aria-hidden="true"></div>
+      <p class="rotate-title">가로로 돌려 주세요</p>
+      <p class="hint">게임은 가로 화면에서 진행돼요. 화면 회전 잠금이 켜져 있다면 꺼 주세요.</p>
+      <button id="rotate-fs" class="primary">가로 전체화면으로 전환</button>
+    </div>
+
     <pre id="perf" class="hidden"></pre>
 
     <script type="module" src="/src/main.ts"></script>

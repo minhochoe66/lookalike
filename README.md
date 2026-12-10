@@ -46,7 +46,15 @@ MIN_PLAYERS=1 npm run dev:server
 npm run smoke -w server
 ```
 
+서버와 클라이언트를 켠 상태에서, 설치된 크롬으로 폰 세 대(Android·iPhone·PC)를 흉내 내 방 만들기 → 코드로 참가 → 터치 조작 → 결과까지 확인해요. 스크린샷은 `client/e2e/shots/`에 남아요.
+
+```bash
+npm run e2e:mobile -w client
+```
+
 ## 배포
+
+배포하기 전에 멀리 있는 친구와 임시로 해 보려면 [docs/REMOTE_PLAY.md](docs/REMOTE_PLAY.md)를 봐요.
 
 ### 클라이언트 → GitHub Pages
 1. 저장소 **Settings → Pages → Source**를 **GitHub Actions**로 바꿔요.
@@ -72,4 +80,10 @@ fly deploy
 
 ## 조작
 
-마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑 · F3 성능 정보
+**PC**: 마우스 시점 · WASD 이동 · Shift 달리기 · C 웅크리기 · 클릭 주먹 · E 신호탑 · F3 성능 정보
+
+**모바일 (가로 전체화면)**: 왼쪽 화면을 누르고 끌면 그 자리에 조이스틱이 생겨 이동 · 오른쪽 화면 끌기로 시점 · 주먹 버튼(누른 채 끌면 조준) · 신호탑 버튼(가까이 가면 빛남) · 달리기·웅크리기는 눌러서 켜고 끄기. 주소에 `?perf`를 붙이면 성능 정보를 보여 줘요.
+
+- 방 만들기·참가를 누르면 전체화면으로 바뀌고 가로로 고정돼요(Android Chrome 등).
+- iPhone Safari는 브라우저 안 전체화면을 지원하지 않아요. 세로로 들고 있으면 가로로 돌리라는 안내가 나오고, 공유 → **홈 화면에 추가**로 열면 주소창 없이 전체화면으로 실행돼요.
+- 휴대폰으로 로컬 서버에 붙으려면 PC와 같은 와이파이에서 `http://<PC의 IP>:5173`을 열어요(개발 서버가 `host: true`로 떠 있어요).

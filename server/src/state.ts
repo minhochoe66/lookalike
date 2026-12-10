@@ -34,6 +34,11 @@ export const GameState = schema(
     minPlayers: t.uint8(),
     /** 남은 시간 (초) */
     timeLeft: t.uint16(),
+    /**
+     * 시뮬레이션 틱 번호. 게임 중에만 늘어나고 판이 바뀌어도 초기화하지 않는다.
+     * 클라이언트는 패치가 도착한 시각 대신 이 값으로 시간을 매겨서 네트워크 흔들림과 상관없이 고르게 보간한다.
+     */
+    tick: t.uint32(),
     alivePlayers: t.uint8(),
     entities: t.map(Entity),
     players: t.map(Player),

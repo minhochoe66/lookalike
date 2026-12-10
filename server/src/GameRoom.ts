@@ -73,15 +73,21 @@ export class GameRoom extends Room<{ state: GameState }> {
   private thinAcc = 0;
   private thinningAnnounced = false;
   private startedWith = 0;
+  private loopTimer: ReturnType<typeof setTimeout> | undefined;
+  private disposed = false;
 
   onCreate() {
     this.roomId = allocateCode();
     this.state.code = this.roomId;
     this.state.phase = "lobby";
     this.state.minPlayers = MIN_PLAYERS;
+    this.state.tick = 0; // 스키마 필드는 기본값이 없어서(undefined) ++ 하면 NaN이 된다
+    this.state.timeLeft = 0;
+    this.state.alivePlayers = 0;
     this.setPrivate(true); // 코드로만 들어올 수 있다 (공개 목록에 안 나옴)
-    this.setPatchRate(TICK_MS);
-    this.setSimulationInterval(() => this.tick(), TICK_MS);
+    // 상태 패치는 자동 타이머 대신 틱이 끝날 때마다 직접 보낸다(tick 참고)
+    this.patchRate = null;
+    this.startLoop();
 
     this.onMessage(Msg.Input, (client, m: unknown) => this.handleInput(client, m));
     this.onMessage(Msg.Punch, (client, m: unknown) => this.handlePunch(client, m));
@@ -158,7 +164,42 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   onDispose() {
+    this.disposed = true;
+    clearTimeout(this.loopTimer);
     releaseCode(this.roomId);
+  }
+
+  /**
+   * 누적 오차 없는 고정 간격 루프.
+   * setInterval은 매번 1ms 안팎씩 늦어지는 게 쌓여서 실제 틱이 20Hz보다 느려진다. 그러면 정확히 20Hz로 오는
+   * 클라이언트 입력이 서버 대기열에 계속 쌓여 입력 지연이 늘어난다. 그래서 시작 시각 기준으로 다음 틱 시각을 계산한다.
+   */
+  private startLoop() {
+    let start = performance.now();
+    let count = 0;
+    const run = () => {
+      try {
+        const now = performance.now();
+        let due = Math.floor((now - start) / TICK_MS) - count;
+        if (due > 4) {
+          // 서버가 오래 멈췄다면 밀린 틱을 몰아서 돌리지 않고(순간이동처럼 보임) 기준 시각을 다시 잡는다
+          start = now - TICK_MS;
+          count = 0;
+          due = 1;
+        }
+        for (; due > 0; due--) {
+          count++;
+          this.clock.tick(); // clock.setTimeout(결과 → 대기실 복귀)이 이 시계로 돈다
+          this.tick();
+        }
+      } finally {
+        // 한 틱에서 예외가 나도 방 전체가 멈추지 않게 다음 틱은 항상 예약한다
+        if (!this.disposed) {
+          this.loopTimer = setTimeout(run, Math.max(1, start + (count + 1) * TICK_MS - performance.now()));
+        }
+      }
+    };
+    this.loopTimer = setTimeout(run, TICK_MS);
   }
 
   // ───────────────────────────── 게임 진행 ─────────────────────────────
@@ -232,9 +273,18 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
   }
 
+  /**
+   * 패치 전송을 시뮬레이션과 같은 박자에 묶는다. 타이머 두 개가 따로 돌면 둘의 위상이 어긋나면서
+   * 패치 하나에 0틱 또는 2틱 분량의 이동이 실리고, 클라이언트에서는 캐릭터가 멈칫하다 튀어 보인다.
+   */
   private tick() {
-    if (this.state.phase !== "playing") return;
+    if (this.state.phase === "playing") this.simulate();
+    this.broadcastPatch();
+  }
+
+  private simulate() {
     this.now += DT;
+    this.state.tick++;
 
     // 제한 시간이 끝나면 NPC가 한 명씩 사라진다
     this.timeLeft = Math.max(0, this.timeLeft - DT);
@@ -285,7 +335,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     for (const client of this.clients) {
       const sim = this.bySession.get(client.sessionId);
       if (!sim || !sim.controlled) continue;
-      const ack: AckMsg = [sim.lastSeq, sim.body.x, sim.body.z, sim.body.rot];
+      const ack: AckMsg = [sim.lastSeq, sim.body.x, sim.body.z, sim.body.rot, sim.queue.length];
       client.send(Msg.Ack, ack);
     }
   }

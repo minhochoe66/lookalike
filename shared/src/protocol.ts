@@ -69,7 +69,13 @@ export function encodeIntent(seq: number, i: Intent): InputMsg {
   };
 }
 
-/** 신뢰할 수 없는 클라이언트 입력을 검증·정규화한다. 형식이 틀리면 null. */
+/**
+ * 신뢰할 수 없는 클라이언트 입력을 검증·정규화한다. 형식이 틀리면 null.
+ *
+ * 이동 방향은 항상 길이 0 또는 1로 맞춘다. NPC는 언제나 정해진 속도로만 움직이기 때문에
+ * 모바일 조이스틱을 살짝 민 '느린 걸음'이 허용되면 그것만으로 플레이어가 드러난다.
+ * 클라이언트도 보낸 메시지를 이 함수로 다시 풀어서 예측에 쓰므로 서버와 결과가 똑같다.
+ */
 export function decodeIntent(m: unknown): { seq: number; intent: Intent } | null {
   if (!m || typeof m !== "object") return null;
   const { s, x, z, f } = m as Record<string, unknown>;
@@ -78,9 +84,11 @@ export function decodeIntent(m: unknown): { seq: number; intent: Intent } | null
   let mx = Math.max(-100, Math.min(100, x)) / 100;
   let mz = Math.max(-100, Math.min(100, z)) / 100;
   const len = Math.hypot(mx, mz);
-  if (len > 1) {
+  if (len > 0.05) {
     mx /= len;
     mz /= len;
+  } else {
+    mx = mz = 0;
   }
   return { seq: s, intent: { mx, mz, run: (f & 1) !== 0, crouch: (f & 2) !== 0 } };
 }
@@ -93,8 +101,11 @@ export interface YouMsg {
   id: string;
 }
 
-/** [처리한 입력 번호, x, z, rot] — 내 캐릭터 예측 보정용 */
-export type AckMsg = [number, number, number, number];
+/**
+ * [처리한 입력 번호, x, z, rot, 서버에 남은 입력 수] — 내 캐릭터 예측 보정용.
+ * 남은 입력 수로 클라이언트가 입력 박자를 살짝 조절해서 서버 대기열(=입력 지연)을 짧게 유지한다.
+ */
+export type AckMsg = [number, number, number, number, number];
 
 export interface ProgressMsg {
   beacons: number[];

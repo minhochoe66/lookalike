@@ -7,12 +7,18 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "e2e:mobile": "node e2e/mobile.cjs"
   },
   "dependencies": {
-    "@lookalike/shared": "0.1.0",
     "@colyseus/sdk": "0.18.10",
+    "@lookalike/shared": "0.1.0",
     "three": "0.187.0"
   },
-  "devDependencies": { "@types/three": "0.187.0", "typescript": "7.0.2", "vite": "8.3.8" }
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "puppeteer-core": "26.1.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
 }

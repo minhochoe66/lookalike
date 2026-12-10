@@ -5,8 +5,10 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MAP, MAP_HALF } from "@lookalike/shared";
+import { onViewportChange } from "../screen";
 
 const MAX_PIXEL_RATIO = 1.5;
+const MIN_PIXEL_RATIO = 0.6;
 
 export class World {
   readonly renderer: THREE.WebGLRenderer;
@@ -17,8 +19,10 @@ export class World {
   private pixelRatio: number;
   private slowTime = 0;
   private fastTime = 0;
+  private width = 0;
+  private height = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: window.devicePixelRatio < 2,
@@ -39,19 +43,42 @@ export class World {
     this.buildStatic();
     this.buildBeacons();
     this.resize();
-    window.addEventListener("resize", () => this.resize());
+    // 회전·전체화면 전환·모바일 주소창 표시/숨김 모두 캔버스 크기 변화로 잡는다.
+    // 크기가 바뀌었는데 렌더러를 그대로 두면 화면이 늘어나 보이거나 시점이 찌그러진다.
+    onViewportChange(() => this.resize());
+    if ("ResizeObserver" in window) new ResizeObserver(() => this.resize()).observe(canvas);
+  }
+
+  /** 캔버스가 실제로 차지하는 크기 (CSS px) */
+  get viewWidth() {
+    return this.width;
+  }
+
+  get viewHeight() {
+    return this.height;
   }
 
   resize() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = Math.max(1, this.canvas.clientWidth || window.innerWidth);
+    const h = Math.max(1, this.canvas.clientHeight || window.innerHeight);
+    const max = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+    if (this.pixelRatio > max) {
+      this.pixelRatio = max;
+      this.renderer.setPixelRatio(max);
+    }
+    if (w === this.width && h === this.height && this.renderer.getPixelRatio() === this.pixelRatio) return;
+    this.width = w;
+    this.height = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // 세로로 긴 화면에서는 좌우가 너무 좁아지지 않게 세로 시야각을 넓힌다
+    this.camera.fov = w >= h ? 65 : Math.min(90, 65 * Math.min(1.35, h / w));
     this.camera.updateProjectionMatrix();
   }
 
   /** 프레임이 계속 느리면 해상도를 낮추고, 여유가 생기면 다시 올린다 */
   adaptQuality(frameMs: number, dt: number) {
+    if (document.hidden) return;
     if (frameMs > 24) {
       this.slowTime += dt;
       this.fastTime = 0;
@@ -61,8 +88,8 @@ export class World {
     } else {
       this.slowTime = this.fastTime = 0;
     }
-    const max = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-    if (this.slowTime > 2 && this.pixelRatio > 0.6) this.setPixelRatio(this.pixelRatio - 0.2);
+    const max = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+    if (this.slowTime > 2 && this.pixelRatio > MIN_PIXEL_RATIO) this.setPixelRatio(Math.max(MIN_PIXEL_RATIO, this.pixelRatio - 0.2));
     else if (this.fastTime > 5 && this.pixelRatio < max) this.setPixelRatio(Math.min(max, this.pixelRatio + 0.2));
   }
 
@@ -70,6 +97,7 @@ export class World {
     this.pixelRatio = pr;
     this.slowTime = this.fastTime = 0;
     this.renderer.setPixelRatio(pr);
+    this.width = this.height = 0; // 크기가 같아도 버퍼를 새 비율로 다시 잡게 한다
     this.resize();
   }
 

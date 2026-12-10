@@ -6,27 +6,49 @@
   --muted: #9aa4b5;
   --accent: #f2b544;
   --danger: #ff6b6b;
+  /* 노치·홈 인디케이터를 피한 안쪽 여백 (viewport-fit=cover) */
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
   font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color: var(--text);
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
-canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--bg);
+  overscroll-behavior: none; /* 당겨서 새로고침·바운스 방지 */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+body {
+  word-break: keep-all; overflow-wrap: anywhere; /* 한글이 낱글자 단위로 줄바꿈되지 않게 */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+input { -webkit-user-select: text; user-select: text; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .hidden { display: none !important; }
+body:not(.touch) .only-touch { display: none !important; }
+body.touch .only-desktop { display: none !important; }
 
 .panel {
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5;
+  width: min(380px, calc(100vw - 32px)); max-height: calc(100% - 32px); overflow: auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-  padding: 24px; backdrop-filter: blur(6px);
+  padding: 24px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   display: flex; flex-direction: column; gap: 12px;
 }
+.brand, .form { display: flex; flex-direction: column; gap: 12px; }
+.brand { gap: 6px; }
 h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; }
 h1 small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 4px; }
 h2 { margin: 0; font-size: 22px; }
 .sub, .hint, .label { margin: 0; color: var(--muted); font-size: 14px; }
 .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.tip { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .row { display: flex; gap: 8px; }
 .row input { flex: 1; min-width: 0; }
@@ -34,7 +56,10 @@ h2 { margin: 0; font-size: 22px; }
 input, button {
   font: inherit; color: var(--text); border-radius: 10px; border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.06); padding: 11px 14px;
+  touch-action: manipulation; /* 두 번 탭 확대 방지 */
 }
+/* iOS는 16px보다 작은 입력창에 초점이 가면 화면을 확대한다 */
+input { font-size: 16px; }
 input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 #code { text-transform: uppercase; letter-spacing: 3px; font-weight: 600; }
 button { cursor: pointer; font-weight: 600; }
@@ -44,44 +69,64 @@ button.primary { background: var(--accent); color: #1b1404; border-color: transp
 button.primary:hover:not(:disabled) { background: #ffc860; }
 button.ghost { background: transparent; color: var(--muted); }
 .error { margin: 0; min-height: 1.2em; color: var(--danger); font-size: 14px; }
+.error:empty { min-height: 0; }
 .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
+.code-box { display: flex; flex-direction: column; gap: 4px; }
 .code { font-size: 40px; font-weight: 800; letter-spacing: 8px; text-align: center; color: var(--accent); }
+.players { display: flex; flex-direction: column; gap: 8px; }
+#player-count { letter-spacing: 0; text-transform: none; }
 #player-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 #player-list li {
-  display: flex; justify-content: space-between; padding: 9px 12px; border-radius: 8px;
+  display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 8px;
   background: rgba(255, 255, 255, 0.05); font-size: 15px;
 }
-#player-list .tag { color: var(--accent); font-size: 12px; font-weight: 700; }
+#player-list li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#player-list .tag { color: var(--accent); font-size: 12px; font-weight: 700; flex-shrink: 0; }
 #player-list .off { color: var(--muted); }
 details { font-size: 14px; color: var(--muted); }
 details summary { cursor: pointer; color: var(--text); }
 .rules { padding-left: 18px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
-.keys { margin: 0; font-size: 12px; }
+.keys { margin: 0; font-size: 12px; line-height: 1.5; }
 
-#hud { position: fixed; inset: 0; pointer-events: none; }
+/* ─────────────────────────────── 게임 화면 ─────────────────────────────── */
+
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+#labels div {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  background: var(--accent); color: #1b1404; font-weight: 800; font-size: 13px;
+  padding: 3px 8px; border-radius: 6px;
+}
+#labels div.dead { background: #c9ced8; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 #hud-top {
-  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 14px; font-weight: 700; font-size: 16px;
+  position: absolute; top: calc(14px + var(--st)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 14px; font-weight: 700; font-size: 16px; white-space: nowrap;
 }
 #hud-top span { background: var(--panel); padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); }
-#hud-beacons { position: absolute; top: 14px; left: 16px; display: flex; gap: 6px; align-items: center; font-size: 13px; }
+#hud-top span:empty { display: none; }
+#hud-beacons {
+  position: absolute; top: calc(14px + var(--st)); left: calc(16px + var(--sl));
+  display: flex; gap: 6px; align-items: center; font-size: 13px;
+  background: var(--panel); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+}
 #hud-beacons i {
-  width: 14px; height: 14px; border-radius: 3px; transform: rotate(45deg);
+  width: 12px; height: 12px; border-radius: 3px; transform: rotate(45deg);
   border: 2px solid #6fd3ff; display: inline-block; margin: 0 2px;
 }
 #hud-beacons i.on { background: var(--accent); border-color: var(--accent); }
 #hud-status {
-  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
-  font-weight: 700; font-size: 16px; text-shadow: 0 1px 3px #000;
+  position: absolute; bottom: calc(92px + var(--sb)); left: 50%; transform: translateX(-50%);
+  font-weight: 700; font-size: 16px; text-shadow: 0 1px 3px #000; white-space: nowrap;
 }
 #crosshair {
   position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
   border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 #feed {
-  position: absolute; top: 14px; right: 16px; list-style: none; margin: 0; padding: 0;
+  position: absolute; top: calc(14px + var(--st)); right: calc(16px + var(--sr)); list-style: none; margin: 0; padding: 0;
   display: flex; flex-direction: column; gap: 6px; align-items: flex-end; max-width: min(360px, 60vw);
 }
 #feed li { background: var(--panel); border: 1px solid var(--line); padding: 7px 12px; border-radius: 8px; font-size: 14px; }
@@ -94,27 +139,156 @@ details summary { cursor: pointer; color: var(--text); }
   background: var(--panel);
 }
 #spectate {
-  position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%);
-  background: var(--panel); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+  position: absolute; bottom: calc(48px + var(--sb)); left: 50%; transform: translateX(-50%);
+  background: var(--panel); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap;
 }
 
 #result-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-#result-list li { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+#result-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
 #result-list .dead { color: var(--muted); }
-#result.panel { top: auto; bottom: 16px; transform: translateX(-50%); }
+#result.panel { top: auto; bottom: calc(16px + var(--sb)); transform: translateX(-50%); }
 
-#labels { position: fixed; inset: 0; pointer-events: none; }
-#labels div {
-  position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
-  background: var(--accent); color: #1b1404; font-weight: 800; font-size: 13px;
-  padding: 3px 8px; border-radius: 6px;
-}
-#labels div.dead { background: #c9ced8; }
 #perf {
-  position: fixed; bottom: 8px; left: 8px; margin: 0; padding: 6px 8px; font-size: 11px;
-  background: rgba(0, 0, 0, 0.6); border-radius: 6px; color: #b7f7c1; pointer-events: none;
+  position: fixed; bottom: calc(8px + var(--sb)); left: calc(8px + var(--sl)); margin: 0; padding: 6px 8px; font-size: 11px;
+  background: rgba(0, 0, 0, 0.6); border-radius: 6px; color: #b7f7c1; pointer-events: none; z-index: 11;
 }
 
+/* ─────────────────────────────── 터치 조작 ─────────────────────────────── */
+
+#touch-pad { position: fixed; inset: 0; z-index: 2; touch-action: none; display: none; }
+body.touch-active #touch-pad { display: block; }
+#touch-ui { position: fixed; inset: 0; z-index: 4; pointer-events: none; display: none; }
+body.touch-active #touch-ui { display: block; }
+
+/* 조이스틱: 평소에는 왼쪽 아래에 흐리게 있다가, 누르면 손가락 자리로 옮겨 온다 */
+#joy {
+  position: absolute; width: 112px; height: 112px; border-radius: 50%;
+  left: calc(36px + var(--sl)); bottom: calc(36px + var(--sb));
+  border: 2px solid rgba(255, 255, 255, 0.28); background: rgba(10, 14, 20, 0.22);
+  opacity: 0.55; will-change: transform;
+}
+#joy.held { left: 0; top: 0; bottom: auto; opacity: 1; background: rgba(10, 14, 20, 0.32); }
+#joy-knob {
+  position: absolute; left: 28px; top: 28px; width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); will-change: transform;
+}
+
+#touch-actions {
+  position: absolute; right: calc(14px + var(--sr)); bottom: calc(14px + var(--sb));
+  width: 212px; height: 212px; transform-origin: 100% 100%; display: none;
+}
+body.touch-actions #touch-actions { display: block; }
+.tbtn {
+  position: absolute; pointer-events: auto; touch-action: none; padding: 0;
+  width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(14, 18, 26, 0.55); border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #fff; font-size: 12px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition: transform 0.06s ease-out, background-color 0.12s, border-color 0.12s, opacity 0.12s;
+}
+.tbtn:hover:not(:disabled) { background: rgba(14, 18, 26, 0.55); }
+.tbtn.pressed { transform: scale(0.92); background: rgba(255, 255, 255, 0.28); }
+.tbtn.on { background: rgba(242, 181, 68, 0.85); border-color: var(--accent); color: #1b1404; text-shadow: none; }
+.tbtn.big { width: 88px; height: 88px; right: 6px; bottom: 6px; font-size: 16px; border-color: rgba(255, 255, 255, 0.55); }
+.tbtn.big.cooldown { opacity: 0.45; }
+#btn-crouch { right: 108px; bottom: 2px; }
+#btn-run { right: 100px; bottom: 82px; }
+#btn-interact { right: 20px; bottom: 108px; opacity: 0.4; }
+#btn-interact.ready { opacity: 1; border-color: #6fd3ff; background: rgba(111, 211, 255, 0.35); animation: pulse 1.1s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(111, 211, 255, 0.25); } }
+
+/* 게임 중 전체화면이 풀렸을 때만 보인다: 왼쪽 위 신호탑 표시 바로 아래 */
+#btn-fullscreen {
+  position: fixed; z-index: 6; top: calc(48px + var(--st)); left: calc(12px + var(--sl));
+  padding: 6px 12px; font-size: 13px; background: var(--panel); border-radius: 999px;
+}
+
+#net-banner {
+  position: fixed; z-index: 7; top: calc(56px + var(--st)); left: 50%; transform: translateX(-50%);
+  background: rgba(120, 30, 30, 0.92); border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+
+/* 세로로 들고 있을 때: 가로로 돌리라는 안내 */
+#rotate {
+  position: fixed; inset: 0; z-index: 10; background: rgba(10, 12, 16, 0.96);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 24px calc(24px + var(--sr)) calc(24px + var(--sb)) calc(24px + var(--sl)); text-align: center;
+  touch-action: none;
+}
+#rotate .rotate-title { margin: 0; font-size: 22px; font-weight: 800; }
+#rotate .hint { max-width: 300px; line-height: 1.5; }
+#rotate .phone {
+  width: 46px; height: 78px; border: 3px solid var(--text); border-radius: 9px; position: relative;
+  animation: turn 2.2s ease-in-out infinite;
+}
+#rotate .phone::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 3px; margin-left: -7px;
+  border-radius: 2px; background: var(--text);
+}
+@keyframes turn { 0%, 25% { transform: rotate(0deg); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+
+/* ─────────────────────────────── 터치 기기 ─────────────────────────────── */
+
+/* 움직이는 3D 화면 위의 흐림 효과는 모바일 GPU에 부담이 커서 끈다 */
+body.touch .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(16, 20, 28, 0.94); }
+body.touch #hud-top { font-size: 14px; gap: 8px; top: calc(10px + var(--st)); }
+body.touch #hud-top span { padding: 5px 11px; }
+body.touch #hud-beacons { top: calc(10px + var(--st)); left: calc(12px + var(--sl)); font-size: 12px; padding: 5px 9px; }
+body.touch #feed { top: calc(50px + var(--st)); right: calc(12px + var(--sr)); max-width: min(300px, 38vw); }
+body.touch #feed li { font-size: 12px; padding: 5px 10px; }
+body.touch #feed li:nth-child(n + 4) { display: none; }
+body.touch #hud-status { bottom: calc(26px + var(--sb)); font-size: 15px; }
+body.touch #spectate { bottom: calc(22px + var(--sb)); font-size: 13px; }
+
+/* 키가 작은 가로 화면 (휴대폰 가로) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel { padding: 16px 18px; gap: 10px; max-height: calc(100% - 16px - var(--st) - var(--sb)); }
+  h1 { font-size: 24px; }
+  input, button { padding: 9px 12px; }
+
+  #home.panel { width: min(640px, calc(100vw - 32px - var(--sl) - var(--sr))); display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; align-items: center; }
+
+  #lobby.panel {
+    width: min(700px, calc(100vw - 24px - var(--sl) - var(--sr)));
+    display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; row-gap: 8px; align-content: start;
+    grid-template-areas:
+      "code    players"
+      "copy    players"
+      "start   players"
+      "hint    rules"
+      "tip     rules"
+      "leave   rules";
+  }
+  #lobby .code-box { grid-area: code; }
+  #lobby #copy-link { grid-area: copy; }
+  #lobby .players { grid-area: players; }
+  #lobby #start { grid-area: start; }
+  #lobby #lobby-hint { grid-area: hint; }
+  #lobby #ios-tip { grid-area: tip; }
+  #lobby .rules-box { grid-area: rules; }
+  #lobby #leave { grid-area: leave; }
+  .code { font-size: 32px; letter-spacing: 6px; }
+  #player-list li { padding: 6px 10px; font-size: 14px; }
+
+  /* 결과: 위쪽에 얇게 띄워서 화면 속 이름표를 가리지 않게 */
+  #result.panel {
+    top: calc(8px + var(--st)); bottom: auto; transform: translateX(-50%);
+    width: min(640px, calc(100vw - 24px - var(--sl) - var(--sr))); padding: 12px 16px; gap: 8px;
+  }
+  #result h2 { font-size: 18px; text-align: center; }
+  #result-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+  #result-list li { padding: 5px 10px; font-size: 14px; }
+  #result .hint { text-align: center; font-size: 12px; }
+  body.phase-result #hud-top, body.phase-result #hud-beacons, body.phase-result #feed { display: none; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  #touch-actions { transform: scale(0.86); }
+}
+@media (orientation: landscape) and (min-height: 620px) {
+  body.touch #touch-actions { transform: scale(1.15); }
+}
 @media (max-width: 600px) {
   #hud-help { display: none; }
   .code { font-size: 32px; letter-spacing: 6px; }

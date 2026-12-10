@@ -34,7 +34,8 @@ export const RULES = {
 
   beacon: {
     radius: 2.2,
-    interactSeconds: 1.0,
+    /** 켜는 동작 시간. 지키는 쪽이 알아채고 다가가 때릴 수 있게 2초 (2명 게임 기준) */
+    interactSeconds: 2.0,
   },
 
   speed: {

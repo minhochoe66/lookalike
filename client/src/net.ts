@@ -32,8 +32,15 @@ export interface StateView {
 }
 export type GameRoom = Room<any, StateView>;
 
+/**
+ * 게임 서버 주소
+ * - VITE_SERVER_URL이 있으면 그 주소 (예: 게임 화면을 GitHub Pages에 따로 올린 경우)
+ * - 개발 서버(vite)에서는 같은 호스트의 2567 포트
+ * - 빌드한 화면은 게임 서버가 함께 내보내므로 지금 열린 주소 그대로
+ */
 const SERVER_URL: string =
-  import.meta.env.VITE_SERVER_URL || `${location.protocol}//${location.hostname}:2567`;
+  import.meta.env.VITE_SERVER_URL ||
+  (import.meta.env.DEV ? `${location.protocol}//${location.hostname}:2567` : location.origin);
 const SESSION_KEY = "lookalike:reconnect";
 
 const client = new Client(SERVER_URL);

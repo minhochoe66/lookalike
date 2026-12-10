@@ -47,6 +47,8 @@ interface Sim {
   lastIntent: Intent;
   starve: number;
   beacons: Set<number>;
+  /** 켜는 중인 신호탑. 동작(busyUntil)이 끝날 때까지 살아 있어야 진행도에 들어간다 */
+  pendingBeacon: number | null;
   busyUntil: number;
   busyAnim: number;
   stunUntil: number;
@@ -250,6 +252,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         lastIntent: IDLE_INTENT,
         starve: 0,
         beacons: new Set(),
+        pendingBeacon: null,
         busyUntil: 0,
         busyAnim: Anim.Idle,
         stunUntil: 0,
@@ -304,6 +307,10 @@ export class GameRoom extends Room<{ state: GameState }> {
 
     for (const sim of this.sims.values()) {
       if (!sim.alive) continue;
+      if (sim.pendingBeacon !== null && this.now >= sim.busyUntil) {
+        this.completeBeacon(sim, sim.pendingBeacon);
+        if (this.state.phase !== "playing") return;
+      }
 
       let intent: Intent;
       if (sim.controlled) {
@@ -391,6 +398,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private kill(target: Sim) {
     target.alive = false;
+    target.pendingBeacon = null;
     target.brain = null;
     target.queue.length = 0;
     this.writeEntity(target, Anim.Dead);
@@ -411,11 +419,19 @@ export class GameRoom extends Room<{ state: GameState }> {
     );
     if (!beacon) return;
 
-    sim.beacons.add(beacon.id);
+    // 켜는 동작을 끝까지 버텨야 켜진다. 도중에 맞으면 무효라서, 지키는 쪽이 마지막 신호탑에서도 막을 수 있다
+    sim.pendingBeacon = beacon.id;
     sim.busyUntil = this.now + RULES.beacon.interactSeconds;
     sim.busyAnim = Anim.Interact;
     this.writeEntity(sim, Anim.Interact);
-    client.send(Msg.Progress, { beacons: [...sim.beacons] } satisfies ProgressMsg);
+  }
+
+  private completeBeacon(sim: Sim, beaconId: number) {
+    sim.pendingBeacon = null;
+    sim.beacons.add(beaconId);
+    this.clients
+      .find((c) => c.sessionId === sim.owner)
+      ?.send(Msg.Progress, { beacons: [...sim.beacons] } satisfies ProgressMsg);
     // 위치는 알리지 않고 진행도만 알린다
     this.broadcast(Msg.Feed, { kind: "beacon", count: sim.beacons.size } satisfies FeedMsg);
     if (sim.beacons.size >= MAP.beacons.length) this.endGame(sim.ownerName, "beacons");

@@ -48,7 +48,8 @@
 
 ### 4-2. 신호탑
 - 맵의 동·서·남·북 가장자리에 4개가 있어요(원작의 네 구석 기둥과 다르게 배치).
-- 반경 2.2m 안에서 E를 누르면 1초 동안 활성화 동작을 하고, 그 신호탑이 내 진행도에 기록돼요. 진행도는 플레이어마다 따로 세요.
+- 반경 2.2m 안에서 E를 누르면 2초 동안 활성화 동작을 해요(그동안 움직일 수 없음). **동작을 끝까지 버텨야** 그 신호탑이 내 진행도에 기록되고, 도중에 맞으면 무효예요. 진행도는 플레이어마다 따로 세요.
+  - 2초인 이유: 상대는 신호탑 4개를 모두 켜야 하므로 하나를 지키는 전략이 통해야 해요. 1초는 폰 화면에서 알아채고 다가가 때리기에 너무 짧았어요(계산상 판단, 플레이 테스트로 조정 예정).
 - 활성화하면 **전체에 "누군가 신호탑을 활성화했어요 (n/4)"라고 알리지만 위치는 알리지 않아요.**
 - 활성화할수록 **달리기 속도가 느려져요**: 0개 4.2 → 1개 3.6 → 2개 3.0 m/s, 3개부터는 달릴 수 없어요. 걷기 속도는 그대로예요.
 - NPC도 가끔 신호탑 근처로 걸어가서 서성여요. 그래서 "신호탑 근처에 있는 사람 = 플레이어"가 되지 않아요.
@@ -137,13 +138,13 @@
 | 영역 | 선택 |
 |---|---|
 | 언어 | TypeScript (npm workspaces 모노레포) |
-| 클라이언트 | Three.js + Vite → GitHub Pages |
+| 클라이언트 | Three.js + Vite. 빌드 결과를 게임 서버가 같은 주소에서 내보냄 (GitHub Pages에 따로 올릴 수도 있음) |
 | 게임 서버 | Colyseus 0.18 (Node.js) → Fly.io 등 서울·도쿄 근처 리전 |
 | 공용 코드 | `shared/`: 규칙 수치, 맵, 이동·충돌, 메시지 형식 |
 
 ```
 shared/src   config.ts  map.ts  movement.ts  protocol.ts  roomCode.ts
-server/src   index.ts  GameRoom.ts  state.ts  npc.ts  roomCodes.ts
+server/src   index.ts  static.ts  GameRoom.ts  state.ts  npc.ts  roomCodes.ts
 client/src   main.ts  net.ts  game.ts  input.ts  touch.ts  screen.ts  scene/world.ts  scene/crowd.ts
 ```
 

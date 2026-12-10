@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+client/e2e/shots
+.git
+.github
+.claude
+*.log
+.env
+.env.*
